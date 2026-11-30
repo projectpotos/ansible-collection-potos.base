@@ -2,6 +2,8 @@
 - name: Ensure virtualenv is available system-wide
   ansible.builtin.pip:
     name: virtualenv
+  retries: 5
+  delay: 10
 
 - name: Ensure virtualenv directory exists
   ansible.builtin.file:
@@ -16,3 +18,5 @@
     name: "ansible-core=={{ basics_ansible_version }}"
     virtualenv: "{{ basics_virtenvdir }}"
     virtualenv_command: python3 -m venv
+  retries: 5
+  delay: 10

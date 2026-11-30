@@ -74,6 +74,8 @@
         single_branch: true
         depth: 1
         accept_newhostkey: true
+      retries: 5
+      delay: 10
       no_log: true
 
     - name: Sync the specs dependencies, then self-update projectpotos.base
@@ -127,6 +129,8 @@
               -r {{ basics_specs_clone_dir }}/requirements.yml
               -p {{ basics_specs_galaxy_dir }}/collections
               --force
+          retries: 5
+          delay: 10
           when: basics_specs_requirements.stat.exists
           changed_when: true
 
@@ -137,6 +141,8 @@
               -r {{ basics_specs_clone_dir }}/requirements.yml
               -p {{ basics_specs_galaxy_dir }}/roles
               --force
+          retries: 5
+          delay: 10
           when: basics_specs_requirements.stat.exists
           changed_when: true
 

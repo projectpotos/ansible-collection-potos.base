@@ -5,3 +5,5 @@
     state: present
     disablerepo: "{{ uki_dnf_disablerepo }}"
     install_weak_deps: false
+  retries: 5
+  delay: 10

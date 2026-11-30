@@ -43,6 +43,8 @@
               ansible-galaxy role install
               -r {{ firstboot_extras_dir.path }}/requirements.yml
               -p {{ firstboot_extras_dir.path }}/roles
+          retries: 5
+          delay: 10
           changed_when: true
 
         - name: Run each extra firstboot role
