@@ -62,6 +62,8 @@
   ansible.builtin.package:
     name: "{{ step_input.package }}"
     state: present
+  retries: 5
+  delay: 10
   when: step_input.install | bool
 
 - name: "{{ step.uses }} ({{ step.id }}): Inform the user that a browser login is about to start"

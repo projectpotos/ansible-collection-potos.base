@@ -6,6 +6,8 @@
   ansible.builtin.package:
     name: "{{ basics_packages }}"
     state: "{{ basics_packages_enforce_latest | ternary('latest', 'present') }}"
+  retries: 5
+  delay: 10
 
 - name: Ensure potos directories exist
   ansible.builtin.file:

@@ -5,6 +5,8 @@
       - yad
       - wl-clipboard
     state: present
+  retries: 5
+  delay: 10
 
 - name: Ensure the step setup directory exists
   ansible.builtin.file:
