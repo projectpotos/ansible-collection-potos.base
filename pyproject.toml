@@ -24,9 +24,9 @@ dev = [
     "molecule==26.11.0",
     "molecule-plugins==26.11.0",
     "docker==7.2.0",
-    "ruff==0.17.5",
+    "ruff==0.17.6",
     "pre-commit==4.7.0",
-    "antsibull-changelog==0.37.0",
+    "antsibull-changelog==0.38.0",
     "shellcheck-jinja",
 ]
 
