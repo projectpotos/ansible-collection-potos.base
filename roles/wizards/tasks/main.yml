@@ -1,0 +1,87 @@
+---
+- name: Validate the wizard names
+  ansible.builtin.assert:
+    that: wizards_list | reject('match', '^[a-z0-9-]+$') | list | length == 0
+    fail_msg: >-
+      Invalid wizard names (allowed: ^[a-z0-9-]+$):
+      {{ wizards_list | reject('match', '^[a-z0-9-]+$') | join(', ') }}
+    quiet: true
+
+- name: Check the wizard source directory
+  ansible.builtin.stat:
+    path: "{{ wizards_src_dir }}"
+  register: wizards_src_stat
+  when: wizards_list | length > 0
+
+- name: Fail when wizards are listed but the source directory is missing
+  ansible.builtin.fail:
+    msg: "wizards_src_dir {{ wizards_src_dir }} does not exist."
+  when:
+    - wizards_list | length > 0
+    - not wizards_src_stat.stat.exists
+
+- name: Ensure the wizard directories exist
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: "{{ wizards_dir }}", mode: "0750" }
+    - { path: "{{ wizards_libexec_dir }}", mode: "0755" }
+  loop_control:
+    label: "{{ item.path }}"
+
+- name: Reset the collected definitions
+  ansible.builtin.set_fact:
+    wizards_defs: {}
+
+- name: Install each wizard
+  ansible.builtin.include_tasks: install_one.yml
+  loop: "{{ wizards_list }}"
+  loop_control:
+    loop_var: wizard_name
+
+- name: Render the launcher
+  ansible.builtin.template:
+    src: usr/libexec/potos/potos-wizard.sh.j2
+    dest: "{{ wizards_launcher }}"
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Render the polkit policy
+  ansible.builtin.template:
+    src: usr/share/polkit-1/actions/org.projectpotos.wizard.policy.j2
+    dest: "{{ wizards_policy_file }}"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Find installed definitions
+  ansible.builtin.find:
+    paths: "{{ wizards_dir }}"
+    patterns: "*.yml"
+  register: wizards_installed
+
+- name: Collect the names to remove
+  ansible.builtin.set_fact:
+    wizards_stale: >-
+      {{ wizards_installed.files | map(attribute='path') | map('basename')
+         | map('regex_replace', '\.yml$', '') | reject('in', wizards_list) | list }}
+    wizards_no_desktop: >-
+      {{ wizards_defs | dict2items | rejectattr('value.desktop', 'undefined')
+         | rejectattr('value.desktop') | map(attribute='key') | list }}
+
+- name: Remove stale definitions
+  ansible.builtin.file:
+    path: "{{ wizards_dir }}/{{ item }}.yml"
+    state: absent
+  loop: "{{ wizards_stale }}"
+
+- name: Remove desktop entries of stale or menu-less wizards
+  ansible.builtin.file:
+    path: "{{ wizards_applications_dir }}/potos-wizard-{{ item }}.desktop"
+    state: absent
+  loop: "{{ wizards_stale + wizards_no_desktop }}"

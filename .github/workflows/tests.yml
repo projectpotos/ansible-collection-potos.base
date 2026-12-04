@@ -22,7 +22,7 @@ jobs:
     with:
       molecule-scenarios: >-
         ["basics", "firstboot", "firstboot_luks", "firstboot_openbao",
-         "firstboot_playbook", "periodic", "uki"]
+         "firstboot_playbook", "periodic", "uki", "wizards"]
       shellcheck-jinja: true
 
   all_green:

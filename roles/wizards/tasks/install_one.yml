@@ -1,0 +1,56 @@
+---
+- name: "{{ wizard_name }}: Check the definition exists"
+  ansible.builtin.stat:
+    path: "{{ wizards_src_dir }}/{{ wizard_name }}.yml"
+  register: wizard_src_stat
+
+- name: "{{ wizard_name }}: Fail when the definition is missing"
+  ansible.builtin.fail:
+    msg: "Wizard definition {{ wizards_src_dir }}/{{ wizard_name }}.yml does not exist."
+  when: not wizard_src_stat.stat.exists
+
+- name: "{{ wizard_name }}: Read the definition"
+  ansible.builtin.slurp:
+    src: "{{ wizards_src_dir }}/{{ wizard_name }}.yml"
+  register: wizard_raw
+
+- name: "{{ wizard_name }}: Parse the definition"
+  ansible.builtin.set_fact:
+    wizard_def: "{{ wizard_raw.content | b64decode | from_yaml }}"
+
+- name: "{{ wizard_name }}: Validate the definition"
+  ansible.builtin.assert:
+    that:
+      - wizard_def is mapping
+      - wizard_def.title is defined
+      - wizard_def.title is string
+      - wizard_def.steps is defined
+      - wizard_def.steps is sequence
+      - wizard_def.steps is not string
+      - wizard_def.auth | default('admin') in ['admin', 'user']
+    fail_msg: >-
+      Wizard {{ wizard_name }}: needs 'title' (string), 'steps' (list) and
+      'auth' in [admin, user]; got auth={{ wizard_def.auth | default('admin') }}.
+    quiet: true
+
+- name: "{{ wizard_name }}: Install the definition verbatim"
+  ansible.builtin.copy:
+    src: "{{ wizards_src_dir }}/{{ wizard_name }}.yml"
+    dest: "{{ wizards_dir }}/{{ wizard_name }}.yml"
+    remote_src: true
+    owner: root
+    group: root
+    mode: "0600"
+
+- name: "{{ wizard_name }}: Collect the definition"
+  ansible.builtin.set_fact:
+    wizards_defs: "{{ wizards_defs | combine({wizard_name: wizard_def}) }}"
+
+- name: "{{ wizard_name }}: Render the desktop entry"
+  ansible.builtin.template:
+    src: usr/share/applications/potos-wizard.desktop.j2
+    dest: "{{ wizards_applications_dir }}/potos-wizard-{{ wizard_name }}.desktop"
+    owner: root
+    group: root
+    mode: "0644"
+  when: wizard_def.desktop | default(true) | bool

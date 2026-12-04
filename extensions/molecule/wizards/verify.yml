@@ -1,0 +1,104 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  gather_facts: false
+
+  tasks:
+    - name: Stat installed artefacts
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop:
+        - /var/lib/potos/wizards
+        - /usr/libexec/potos
+        - /var/lib/potos/wizards/alpha.yml
+        - /var/lib/potos/wizards/beta.yml
+        - /var/lib/potos/wizards/gamma.yml
+        - /usr/share/applications/potos-wizard-alpha.desktop
+        - /usr/share/applications/potos-wizard-beta.desktop
+        - /usr/share/applications/potos-wizard-gamma.desktop
+        - /usr/libexec/potos/potos-wizard.sh
+        - /usr/share/polkit-1/actions/org.projectpotos.wizard.policy
+      register: wizard_stats
+
+    - name: Index the stats by path
+      ansible.builtin.set_fact:
+        st: "{{ dict(wizard_stats.results | map(attribute='item') | zip(wizard_stats.results | map(attribute='stat'))) }}"
+
+    - name: Files and modes
+      ansible.builtin.assert:
+        that:
+          - st['/var/lib/potos/wizards'].mode == '0750'
+          - st['/usr/libexec/potos'].mode == '0755'
+          - st['/var/lib/potos/wizards/alpha.yml'].mode == '0600'
+          - st['/var/lib/potos/wizards/beta.yml'].exists
+          - not st['/var/lib/potos/wizards/gamma.yml'].exists
+          - st['/usr/share/applications/potos-wizard-alpha.desktop'].exists
+          - not st['/usr/share/applications/potos-wizard-beta.desktop'].exists
+          - not st['/usr/share/applications/potos-wizard-gamma.desktop'].exists
+          - st['/usr/libexec/potos/potos-wizard.sh'].mode == '0755'
+          - st['/usr/share/polkit-1/actions/org.projectpotos.wizard.policy'].exists
+
+    - name: Read the rendered files
+      ansible.builtin.slurp:
+        src: "{{ item }}"
+      loop:
+        - /usr/share/applications/potos-wizard-alpha.desktop
+        - /usr/share/polkit-1/actions/org.projectpotos.wizard.policy
+        - /var/lib/potos/wizards/alpha.yml
+        - /usr/libexec/potos/potos-wizard.sh
+      register: rendered
+
+    - name: Decode them
+      ansible.builtin.set_fact:
+        desktop: "{{ rendered.results[0].content | b64decode }}"
+        policy: "{{ rendered.results[1].content | b64decode }}"
+        alpha_def: "{{ rendered.results[2].content | b64decode }}"
+        launcher: "{{ rendered.results[3].content | b64decode }}"
+
+    - name: Desktop entry
+      ansible.builtin.assert:
+        that:
+          - "'Exec=/usr/libexec/potos/potos-wizard.sh alpha' in desktop"
+          - "'Name=Alpha wizard' in desktop"
+          - "'Comment=Writes a marker file.' in desktop"
+          - "'Terminal=false' in desktop"
+
+    - name: Polkit policy
+      ansible.builtin.assert:
+        that:
+          - '''<action id="org.projectpotos.wizard.alpha">'' in policy'
+          - '''<action id="org.projectpotos.wizard.beta">'' in policy'
+          - "'org.projectpotos.wizard.gamma' not in policy"
+          - policy | regex_search('(?s)wizard\\.alpha.*?<allow_active>yes</allow_active>') is not none
+          - policy | regex_search('(?s)wizard\\.beta.*?<allow_active>auth_admin_keep</allow_active>') is not none
+          - "'<allow_any>no</allow_any>' in policy"
+          - "'<allow_inactive>no</allow_inactive>' in policy"
+          - '''key="org.freedesktop.policykit.exec.path">/usr/libexec/potos/potos-wizard.sh<'' in policy'
+          - '''key="org.freedesktop.policykit.exec.argv1">alpha<'' in policy'
+          - '''key="org.freedesktop.policykit.exec.allow_gui">true<'' in policy'
+
+    - name: Definition copied verbatim (step refs untouched)
+      ansible.builtin.assert:
+        that:
+          - '''{{ "{{" }} steps.marker.path {{ "}}" }}'' in alpha_def'
+
+    - name: Read what the alpha wizard wrote
+      ansible.builtin.slurp:
+        src: /tmp/wizard-alpha.txt
+      register: alpha_out
+
+    - name: The wizard ran its steps with chained outputs
+      ansible.builtin.assert:
+        that: alpha_out.content | b64decode == '/tmp/wizard-alpha.marker'
+
+    - name: Validate the policy XML
+      ansible.builtin.command:
+        argv:
+          [
+            python3,
+            -c,
+            "import sys, xml.dom.minidom; xml.dom.minidom.parse(sys.argv[1])",
+            /usr/share/polkit-1/actions/org.projectpotos.wizard.policy,
+          ]
+      changed_when: false

@@ -5,3 +5,4 @@ roles/basics/templates/usr/libexec/potos/potos-vault-pass.sh.j2: potos-vault-pas
 roles/basics/templates/usr/local/bin/potos-ansible-pull.sh.j2:
   - potos-ansible-pull.sh.yml
   - potos-ansible-pull.sh.verbose.yml
+roles/wizards/templates/usr/libexec/potos/potos-wizard.sh.j2: potos-wizard.sh.yml

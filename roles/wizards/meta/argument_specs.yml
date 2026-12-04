@@ -1,0 +1,65 @@
+---
+argument_specs:
+  main:
+    short_description: Install step-driven, user-launchable wizards.
+    description:
+      - Copies wizard definitions (a title, an authorization level and a
+        C(steps) list in the firstboot step schema) from the specs repo to the
+        host, and renders a launcher, a polkit policy with one action per
+        wizard and a desktop entry per wizard. Wizards no longer listed are
+        removed. The playbook C(projectpotos.base.wizard) runs an installed
+        definition.
+    options:
+      wizards_list:
+        description: Names of the wizards to install; C(<name>.yml) under C(wizards_src_dir).
+        type: list
+        elements: str
+        default: []
+      wizards_src_dir:
+        description:
+          - Directory holding the wizard definitions. Defaults to
+            C(files/wizards) under C(potos_specs_dir) (the specs checkout).
+        type: str
+        default: /var/lib/potos/specs/files/wizards
+      wizards_dir:
+        description: Directory the definitions are installed into.
+        type: str
+        default: /var/lib/potos/wizards
+      wizards_launcher:
+        type: str
+        default: /usr/libexec/potos/potos-wizard.sh
+      wizards_policy_file:
+        type: str
+        default: /usr/share/polkit-1/actions/org.projectpotos.wizard.policy
+      wizards_applications_dir:
+        type: str
+        default: /usr/share/applications
+      wizards_icon:
+        description: Icon for desktop entries whose definition sets none.
+        type: str
+        default: /usr/share/potos/logo.png
+      wizards_client_name:
+        description: Short client name for labels; defaults to C(basics_client_name).
+        type: str
+        default: potos
+      wizards_state_dir:
+        type: str
+        default: /var/lib/potos
+      wizards_libexec_dir:
+        type: str
+        default: /usr/libexec/potos
+      wizards_logdir:
+        type: str
+        default: /var/log/potos
+      wizards_virtenvdir:
+        type: str
+        default: /var/lib/potos/virtenv
+      wizards_specs_galaxy_dir:
+        type: str
+        default: /var/lib/potos/galaxy
+      wizards_system_collections_dir:
+        type: str
+        default: /usr/share/ansible/collections
+      wizards_lock_file:
+        type: str
+        default: /var/lock/potos.lock

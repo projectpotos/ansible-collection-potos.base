@@ -1,0 +1,31 @@
+---
+## Names of the wizards to install; each resolves to
+## {{ wizards_src_dir }}/<name>.yml in the specs repo.
+wizards_list: []
+
+## Where the wizard definitions come from (the specs repo checkout).
+wizards_src_dir: "{{ potos_specs_dir | default('/var/lib/potos/specs') }}/files/wizards"
+
+## Where the definitions are installed. Survives specs-repo wipes so wizards
+## keep working offline.
+wizards_dir: "{{ wizards_state_dir }}/wizards"
+
+## Launcher script invoked by the desktop entries.
+wizards_launcher: "{{ wizards_libexec_dir }}/potos-wizard.sh"
+
+wizards_policy_file: /usr/share/polkit-1/actions/org.projectpotos.wizard.policy
+wizards_applications_dir: /usr/share/applications
+
+## Default icon for desktop entries.
+wizards_icon: /usr/share/potos/logo.png
+
+## Runtime the launcher uses; same values as the basics role. The client name
+## follows basics (which reads client_name.short from the system config).
+wizards_client_name: "{{ basics_client_name | default('potos') }}"
+wizards_state_dir: /var/lib/potos
+wizards_libexec_dir: /usr/libexec/potos
+wizards_logdir: /var/log/potos
+wizards_virtenvdir: "{{ wizards_state_dir }}/virtenv"
+wizards_specs_galaxy_dir: "{{ wizards_state_dir }}/galaxy"
+wizards_system_collections_dir: /usr/share/ansible/collections
+wizards_lock_file: /var/lock/potos.lock
