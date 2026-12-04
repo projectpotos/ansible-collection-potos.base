@@ -98,6 +98,10 @@
                   name: testcred
                   path: /etc/potos/test.cred
                   with_key: host
+              - id: done
+                uses: prompt/message
+                input:
+                  text: All set.
               - id: marker
                 uses: file/write
                 input:

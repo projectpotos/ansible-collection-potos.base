@@ -1,0 +1,16 @@
+---
+galaxy_info:
+  author: Project Potos
+  description: Install step-driven, user-launchable wizards defined in the specs repo.
+  company: potos
+  license: GPL-3.0-only
+  min_ansible_version: "2.16"
+  platforms:
+    - name: Fedora
+      versions:
+        - all
+  galaxy_tags:
+    - potos
+    - base
+
+dependencies: []

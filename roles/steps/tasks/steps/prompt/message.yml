@@ -1,0 +1,36 @@
+---
+# Category: prompt / Step: message
+# Show a message dialog and wait for the user to close it.
+#
+# inputs:
+#   title  str  optional. Dialog title (defaults to the client name).
+#   text   str  required. Message text.
+# outputs: none
+
+- name: "{{ step.uses }} ({{ step.id }}): Apply input defaults"
+  ansible.builtin.set_fact:
+    step_input: "{{ step_defaults | combine(step_input) }}"
+  vars:
+    step_defaults:
+      title: "{{ steps_client_name }} Setup"
+
+- name: "{{ step.uses }} ({{ step.id }}): Validate text was provided"
+  ansible.builtin.assert:
+    that:
+      - step_input.text is defined
+      - step_input.text | length > 0
+    fail_msg: "prompt/message requires a non-empty 'text'."
+    quiet: true
+
+- name: "{{ step.uses }} ({{ step.id }}): Show the message"
+  projectpotos.base.yad:
+    dialog: message
+    title: "{{ step_input.title }}"
+    text: "{{ step_input.text }}"
+    fullscreen: true
+    borders: 20
+    align: center
+    image: "{{ steps_logo }}"
+    image_on_top: true
+  tags:
+    - molecule-notest

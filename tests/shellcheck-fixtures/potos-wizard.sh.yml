@@ -1,0 +1,11 @@
+---
+# shellcheck-jinja vars for roles/wizards/templates/usr/libexec/potos/potos-wizard.sh.j2
+ansible_managed: Ansible managed
+wizards_client_name: potos
+wizards_dir: /var/lib/potos/wizards
+wizards_lock_file: /var/lock/potos.lock
+wizards_virtenvdir: /var/lib/potos/virtenv
+wizards_logdir: /var/log/potos
+wizards_icon: /usr/share/potos/logo.png
+wizards_specs_galaxy_dir: /var/lib/potos/galaxy
+wizards_system_collections_dir: /usr/share/ansible/collections

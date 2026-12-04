@@ -1,0 +1,56 @@
+---
+- name: Prepare
+  hosts: all
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Install polkit
+      ansible.builtin.package:
+        name: polkit
+        state: present
+
+    - name: Stage a fake specs checkout
+      ansible.builtin.file:
+        path: /tmp/specs/files/wizards
+        state: directory
+        mode: "0755"
+
+    - name: Stage wizard definitions
+      ansible.builtin.copy:
+        dest: "/tmp/specs/files/wizards/{{ item.name }}.yml"
+        mode: "0644"
+        content: "{{ item.body }}"
+      loop:
+        - name: alpha
+          body: |
+            title: Alpha wizard
+            description: Writes a marker file.
+            auth: user
+            steps:
+              - id: marker
+                uses: file/write
+                input:
+                  path: /tmp/wizard-alpha.marker
+                  content: alpha
+              - id: note
+                uses: file/write
+                input:
+                  path: /tmp/wizard-alpha.txt
+                  content: "{{ '{{' }} steps.marker.path {{ '}}' }}"
+        - name: beta
+          body: |
+            title: Beta wizard
+            auth: admin
+            desktop: false
+            steps: []
+        - name: gamma
+          body: |
+            title: Gamma wizard
+            steps: []
+        - name: delta
+          body: |
+            title: Delta wizard
+            auth: root
+            steps: []
+      loop_control:
+        label: "{{ item.name }}"

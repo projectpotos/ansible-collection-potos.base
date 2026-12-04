@@ -1,0 +1,19 @@
+---
+- name: Converge
+  hosts: all
+  become: true
+  gather_facts: true
+
+  vars:
+    basics_client_name: acme
+
+  tasks:
+    - name: Install three wizards
+      ansible.builtin.include_role:
+        name: projectpotos.base.wizards
+      vars:
+        wizards_src_dir: /tmp/specs/files/wizards
+        wizards_list: [alpha, beta, gamma]
+
+- name: Run the alpha wizard
+  import_playbook: projectpotos.base.wizard

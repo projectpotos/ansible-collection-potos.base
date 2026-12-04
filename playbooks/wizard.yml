@@ -1,0 +1,70 @@
+---
+- name: Potos wizard
+  hosts: all
+  become: true
+  gather_facts: true
+
+  vars:
+    wizards_dir: /var/lib/potos/wizards
+    wizard_config_file: /etc/potos/config.yml
+    wizard_client_name: potos
+    wizard_debug_no_log: false
+
+  pre_tasks:
+    - name: Require a wizard name
+      ansible.builtin.assert:
+        that:
+          - wizard_name is defined
+          - wizard_name | length > 0
+        fail_msg: "wizard_name is not set; run the playbook with -e wizard_name=<name>."
+        quiet: true
+
+    - name: Check the wizard definition exists
+      ansible.builtin.stat:
+        path: "{{ wizards_dir }}/{{ wizard_name }}.yml"
+      register: wizard_stat
+
+    - name: Fail when the definition is missing
+      ansible.builtin.fail:
+        msg: "No wizard definition at {{ wizards_dir }}/{{ wizard_name }}.yml."
+      when: not wizard_stat.stat.exists
+
+    - name: Read the wizard definition
+      ansible.builtin.slurp:
+        src: "{{ wizards_dir }}/{{ wizard_name }}.yml"
+      register: wizard_raw
+
+    - name: Parse the wizard definition
+      ansible.builtin.set_fact:
+        wizard: "{{ wizard_raw.content | b64decode | from_yaml }}"
+
+    - name: Check for the Potos system config
+      ansible.builtin.stat:
+        path: "{{ wizard_config_file }}"
+      register: wizard_config_stat
+
+    - name: Apply client name and debug settings from the system config
+      when: wizard_config_stat.stat.exists
+      block:
+        - name: Read the Potos system config
+          ansible.builtin.slurp:
+            src: "{{ wizard_config_file }}"
+          register: wizard_config_raw
+
+        - name: Parse the Potos system config
+          ansible.builtin.set_fact:
+            wizard_config: "{{ wizard_config_raw.content | b64decode | from_yaml }}"
+
+        - name: Apply the settings
+          ansible.builtin.set_fact:
+            wizard_client_name: "{{ wizard_config.client_name.short | default(wizard_client_name) }}"
+            wizard_debug_no_log: "{{ (wizard_config.debug | default({}, true)).no_log | default(wizard_debug_no_log) | bool }}"
+
+  tasks:
+    - name: Run the wizard steps
+      ansible.builtin.include_role:
+        name: projectpotos.base.steps
+      vars:
+        steps_list: "{{ wizard.steps }}"
+        steps_client_name: "{{ wizard_client_name }}"
+        steps_debug_no_log: "{{ wizard_debug_no_log }}"

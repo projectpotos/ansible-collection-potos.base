@@ -1,0 +1,11 @@
+# {{ ansible_managed }}
+[Desktop Entry]
+Type=Application
+Name={{ wizard_def.title }}
+{% if wizard_def.description is defined %}
+Comment={{ wizard_def.description | trim }}
+{% endif %}
+Icon={{ wizard_def.icon | default(wizards_icon) }}
+Exec={{ wizards_launcher }} {{ wizard_name }}
+Terminal=false
+Categories=System;
