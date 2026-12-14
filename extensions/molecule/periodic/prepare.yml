@@ -147,6 +147,43 @@
         dest: "{{ specs_src }}/base-requirements.yml"
         mode: "0644"
 
+    - name: Create the specs scope and inventory directories
+      ansible.builtin.file:
+        path: "{{ specs_src }}/{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - groups/mutants
+        - groups/humans
+        - inventory
+
+    - name: Write the group-scoped runtime.yml files
+      ansible.builtin.copy:
+        src: "fixtures/specs/groups/{{ item }}/runtime.yml"
+        dest: "{{ specs_src }}/groups/{{ item }}/runtime.yml"
+        mode: "0644"
+      loop:
+        - mutants
+        - humans
+
+    - name: Write the group-scoped requirements.yml
+      ansible.builtin.template:
+        src: fixtures/specs/groups/mutants/requirements.yml.j2
+        dest: "{{ specs_src }}/groups/mutants/requirements.yml"
+        mode: "0644"
+
+    - name: Determine the FQDN the system inventory will use
+      ansible.builtin.command:
+        cmd: hostname -f
+      register: potos_fqdn
+      changed_when: false
+
+    - name: Write the specs inventory
+      ansible.builtin.template:
+        src: fixtures/specs/inventory/hosts.yml.j2
+        dest: "{{ specs_src }}/inventory/hosts.yml"
+        mode: "0644"
+
     - name: Initialise the specs git repo
       ansible.builtin.shell:
         cmd: |

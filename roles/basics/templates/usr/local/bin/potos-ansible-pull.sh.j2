@@ -177,6 +177,7 @@ if [ "${RC}" -eq 0 ] && [ -f "${SPECS_DIR}/runtime.yml" ]; then
   ANSIBLE_ROLES_PATH="${SPECS_GALAXY_DIR}/roles" \
     "${ANSIBLE_PLAYBOOK}" \
       "${STAGE2_INV_OPT[@]}" \
+      --limit "$(/usr/bin/awk 'NR==1 {print $1}' "${INVENTORY}")" \
       "${VAULT_OPT[@]}" \
       "${VERBOSITY_OPT[@]}" \
       -e "potos_runtype=${RUN_TYPE}" \

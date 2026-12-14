@@ -1,0 +1,69 @@
+---
+- name: Check for the specs requirements file
+  ansible.builtin.stat:
+    path: "{{ basics_specs_requirements_file }}"
+  register: basics_specs_requirements
+
+- name: Validate the specs requirements file
+  when: basics_specs_requirements.stat.exists
+  block:
+    - name: Read the specs requirements file
+      ansible.builtin.slurp:
+        src: "{{ basics_specs_requirements_file }}"
+      register: basics_specs_requirements_raw
+
+    - name: Fail when the specs requirements file would shadow projectpotos.base
+      ansible.builtin.assert:
+        that:
+          - basics_specs_shadowing | length == 0
+        fail_msg: >-
+          {{ basics_specs_requirements_file }} must not list projectpotos.base
+          (found: {{ basics_specs_shadowing | join(', ') }}).
+          Pin it in base-requirements.yml instead, so stage 1 and stage 2
+          run the same version.
+      vars:
+        basics_specs_shadowing: >-
+          {{ (basics_specs_requirements_raw.content | b64decode | from_yaml).collections
+             | default([], true)
+             | map('string')
+             | select('search', 'projectpotos\.base|ansible-collection-potos\.base')
+             | list }}
+
+- name: Wipe the specs galaxy dir
+  ansible.builtin.file:
+    path: "{{ basics_specs_galaxy_dir }}"
+    state: absent
+  when: basics_specs_galaxy_wipe | default(false)
+
+- name: Ensure the specs galaxy dir exists
+  ansible.builtin.file:
+    path: "{{ basics_specs_galaxy_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0750"
+
+- name: Install the specs requirements file
+  when: basics_specs_requirements.stat.exists
+  block:
+    - name: Install specs collections
+      ansible.builtin.command:
+        cmd: >-
+          {{ basics_virtenvdir }}/bin/ansible-galaxy collection install
+          -r {{ basics_specs_requirements_file }}
+          -p {{ basics_specs_galaxy_dir }}/collections
+          --force
+      retries: 5
+      delay: 10
+      changed_when: true
+
+    - name: Install specs roles
+      ansible.builtin.command:
+        cmd: >-
+          {{ basics_virtenvdir }}/bin/ansible-galaxy role install
+          -r {{ basics_specs_requirements_file }}
+          -p {{ basics_specs_galaxy_dir }}/roles
+          --force
+      retries: 5
+      delay: 10
+      changed_when: true

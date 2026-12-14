@@ -1,6 +1,6 @@
 ---
 - name: Mark that the apply stage ran the specs role
   ansible.builtin.copy:
-    dest: /tmp/potos-apply-marker
+    dest: "/tmp/potos-apply-marker-{{ role_name }}"
     content: "applied\n"
     mode: "0644"

@@ -80,71 +80,12 @@
 
     - name: Sync the specs dependencies, then self-update projectpotos.base
       block:
-        - name: Check for specs requirements.yml
-          ansible.builtin.stat:
-            path: "{{ basics_specs_clone_dir }}/requirements.yml"
-          register: basics_specs_requirements
-
-        - name: Read the specs requirements.yml
-          ansible.builtin.slurp:
-            src: "{{ basics_specs_clone_dir }}/requirements.yml"
-          register: basics_specs_requirements_raw
-          when: basics_specs_requirements.stat.exists
-
-        - name: Fail when the specs requirements.yml would shadow projectpotos.base
-          ansible.builtin.assert:
-            that:
-              - basics_specs_shadowing | length == 0
-            fail_msg: >-
-              The specs requirements.yml must not list projectpotos.base
-              (found: {{ basics_specs_shadowing | join(', ') }}).
-              Pin it in base-requirements.yml instead, so stage 1 and stage 2
-              run the same version.
+        - name: Install the fleet-wide specs requirements.yml
+          ansible.builtin.include_role:
+            name: projectpotos.base.basics
+            tasks_from: specs_requirements
           vars:
-            basics_specs_shadowing: >-
-              {{ (basics_specs_requirements_raw.content | b64decode | from_yaml).collections
-                 | default([], true)
-                 | map('string')
-                 | select('search', 'projectpotos\.base|ansible-collection-potos\.base')
-                 | list }}
-          when: basics_specs_requirements.stat.exists
-
-        - name: Wipe the specs galaxy dir
-          ansible.builtin.file:
-            path: "{{ basics_specs_galaxy_dir }}"
-            state: absent
-
-        - name: Recreate the specs galaxy dir
-          ansible.builtin.file:
-            path: "{{ basics_specs_galaxy_dir }}"
-            state: directory
-            owner: root
-            group: root
-            mode: "0750"
-
-        - name: Install specs collections
-          ansible.builtin.command:
-            cmd: >-
-              {{ basics_virtenvdir }}/bin/ansible-galaxy collection install
-              -r {{ basics_specs_clone_dir }}/requirements.yml
-              -p {{ basics_specs_galaxy_dir }}/collections
-              --force
-          retries: 5
-          delay: 10
-          when: basics_specs_requirements.stat.exists
-          changed_when: true
-
-        - name: Install specs roles
-          ansible.builtin.command:
-            cmd: >-
-              {{ basics_virtenvdir }}/bin/ansible-galaxy role install
-              -r {{ basics_specs_clone_dir }}/requirements.yml
-              -p {{ basics_specs_galaxy_dir }}/roles
-              --force
-          retries: 5
-          delay: 10
-          when: basics_specs_requirements.stat.exists
-          changed_when: true
+            basics_specs_galaxy_wipe: true
 
         - name: Check for the specs runtime.yml
           ansible.builtin.stat:
