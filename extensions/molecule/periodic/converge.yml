@@ -31,24 +31,8 @@
         ANSIBLE_COLLECTIONS_PATH: "{{ system_collections }}"
       changed_when: true
 
-    - name: Periodic stage 2 (apply)
-      ansible.builtin.command:
-        argv:
-          - "{{ box_venv }}/bin/ansible-playbook"
-          - -i
-          - "{{ box_inventory }}"
-          - -e
-          - potos_runtype=daily
-          - -e
-          - "potos_specs_dir={{ specs_dir }}"
-          - projectpotos.base.apply
-      environment:
-        ANSIBLE_COLLECTIONS_PATH: "{{ specs_galaxy }}/collections:{{ system_collections }}"
-        ANSIBLE_ROLES_PATH: "{{ specs_galaxy }}/roles"
-      changed_when: true
-
-    # A failing stage 1 must still self-update projectpotos.base, otherwise a
-    # broken specs repo locks clients out of the fix.
+    # Stage 1 self-updated projectpotos.base from upstream; put the build
+    # under test back so stage 2 and the second stage 1 run it.
     - name: Reinstall the collection under test
       ansible.builtin.command:
         argv:
@@ -67,6 +51,34 @@
         path: "{{ system_collections }}/ansible_collections/projectpotos/base/README.md"
         state: absent
 
+    - name: Determine the FQDN of the system inventory
+      ansible.builtin.command:
+        cmd: hostname -f
+      register: potos_fqdn
+      changed_when: false
+
+    - name: Periodic stage 2 (apply)
+      ansible.builtin.command:
+        argv:
+          - "{{ box_venv }}/bin/ansible-playbook"
+          - -i
+          - "{{ box_inventory }}"
+          - -i
+          - "{{ specs_dir }}/inventory"
+          - --limit
+          - "{{ potos_fqdn.stdout }}"
+          - -e
+          - potos_runtype=daily
+          - -e
+          - "potos_specs_dir={{ specs_dir }}"
+          - projectpotos.base.apply
+      environment:
+        ANSIBLE_COLLECTIONS_PATH: "{{ specs_galaxy }}/collections:{{ system_collections }}"
+        ANSIBLE_ROLES_PATH: "{{ specs_galaxy }}/roles"
+      changed_when: true
+
+    # A failing stage 1 must still self-update projectpotos.base, otherwise a
+    # broken specs repo locks clients out of the fix.
     - name: Break the specs repo by shadowing projectpotos.base
       ansible.builtin.shell:
         cmd: |

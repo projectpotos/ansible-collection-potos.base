@@ -7,6 +7,10 @@
   vars:
     # Default runtype when invoked outside a timer
     potos_runtype: daily
+    # Specs scopes that apply to this host on top of the fleet-wide files
+    potos_specs_scopes: >-
+      {{ (group_names | map('regex_replace', '^', 'groups/') | list)
+         + ['hosts/' ~ inventory_hostname] }}
 
   pre_tasks:
     - name: Read the specs runtime.yml from the managed machine
@@ -28,11 +32,52 @@
           {{ potos_specs_dir }}/runtime.yml must define
           runtypes.{{ potos_runtype }} as a list of role names.
 
+    # The galaxy dir and venv are taken from the running ansible-playbook, so
+    # the scoped content lands where this run resolves roles from.
+    - name: Install the requirements.yml of each specs scope
+      ansible.builtin.include_role:
+        name: projectpotos.base.basics
+        tasks_from: specs_requirements
+      vars:
+        basics_specs_requirements_file: "{{ potos_specs_dir }}/{{ _scope }}/requirements.yml"
+        basics_specs_galaxy_dir: "{{ lookup('ansible.builtin.config', 'DEFAULT_ROLES_PATH') | first | dirname }}"
+        basics_virtenvdir: "{{ ansible_playbook_python | dirname | dirname }}"
+      loop: "{{ potos_specs_scopes }}"
+      loop_control:
+        loop_var: _scope
+
+    - name: Check for the runtime.yml of each specs scope
+      ansible.builtin.stat:
+        path: "{{ potos_specs_dir }}/{{ _scope }}/runtime.yml"
+      loop: "{{ potos_specs_scopes }}"
+      loop_control:
+        loop_var: _scope
+      register: potos_specs_scope_stats
+
+    - name: Read the runtime.yml of each specs scope
+      ansible.builtin.slurp:
+        src: "{{ _stat.stat.path }}"
+      loop: "{{ potos_specs_scope_stats.results | selectattr('stat.exists') }}"
+      loop_control:
+        loop_var: _stat
+        label: "{{ _stat._scope }}"
+      register: potos_specs_scope_runs_raw
+
+    - name: Compose the role list from the fleet-wide and scoped runtime.yml
+      ansible.builtin.set_fact:
+        potos_specs_roles: >-
+          {{ (potos_specs_runs.runtypes[potos_runtype]
+              + (potos_specs_scope_runs_raw.results
+                 | map(attribute='content') | map('b64decode') | map('from_yaml')
+                 | map(attribute='runtypes.' ~ potos_runtype, default=[])
+                 | flatten))
+             | unique }}
+
   tasks:
     - name: Run roles for runtype "{{ potos_runtype }}"
       ansible.builtin.include_role:
         name: "{{ _role }}"
-      loop: "{{ potos_specs_runs.runtypes[potos_runtype] }}"
+      loop: "{{ potos_specs_roles }}"
       loop_control:
         loop_var: _role
         label: "{{ _role }}"

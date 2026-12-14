@@ -43,6 +43,7 @@ basics_specs_clone_dir: "{{ basics_state_dir }}/specs"
 # <specs>/requirements.yml are installed here on every run. The dir is wiped
 # after each successful specs clone. This removes any stale collections / roles that were removed from the specs repo.
 basics_specs_galaxy_dir: "{{ basics_state_dir }}/galaxy"
+basics_specs_requirements_file: "{{ basics_specs_clone_dir }}/requirements.yml"
 
 # System-wide collections path holding projectpotos.base itself. Firstboot
 # installs the collection here; the periodic prepare playbook force-reinstalls
