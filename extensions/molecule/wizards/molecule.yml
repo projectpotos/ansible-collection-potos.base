@@ -1,0 +1,26 @@
+---
+dependency:
+  name: galaxy
+  options:
+    requirements-file: ${MOLECULE_PROJECT_DIRECTORY}/tests/requirements.yml
+
+driver:
+  name: podman
+
+platforms:
+  - name: potos-wizards
+    image: "ghcr.io/projectpotos/docker-${MOLECULE_DISTRO:-fedora45}-ansible:latest"
+    pre_build_image: true
+    override_command: false
+    privileged: false
+    systemd: "true"
+
+provisioner:
+  name: ansible
+  inventory:
+    group_vars:
+      all:
+        wizard_name: alpha
+
+verifier:
+  name: ansible

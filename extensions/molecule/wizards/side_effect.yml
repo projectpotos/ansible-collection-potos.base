@@ -1,0 +1,84 @@
+---
+- name: Side effect
+  hosts: all
+  become: true
+  gather_facts: true
+
+  tasks:
+    - name: Drop gamma from the list
+      ansible.builtin.include_role:
+        name: projectpotos.base.wizards
+      vars:
+        wizards_src_dir: /tmp/specs/files/wizards
+        wizards_list: [alpha, beta]
+
+    - name: Reject a name with a slash
+      block:
+        - name: Run the role with a bad name
+          ansible.builtin.include_role:
+            name: projectpotos.base.wizards
+          vars:
+            wizards_src_dir: /tmp/specs/files/wizards
+            wizards_list: ["Bad/Name"]
+        - name: Fail because the role accepted it
+          ansible.builtin.fail:
+            msg: role accepted an invalid wizard name
+      rescue:
+        - name: Confirm the failure named the offender
+          ansible.builtin.assert:
+            that: "'Bad/Name' in ansible_failed_result.msg | default('')"
+
+    - name: Reject a missing source file
+      block:
+        - name: Run the role with an unknown wizard
+          ansible.builtin.include_role:
+            name: projectpotos.base.wizards
+          vars:
+            wizards_src_dir: /tmp/specs/files/wizards
+            wizards_list: [missing]
+        - name: Fail because the role accepted it
+          ansible.builtin.fail:
+            msg: role accepted a missing definition
+      rescue:
+        - name: Confirm the failure named the path
+          ansible.builtin.assert:
+            that: "'/tmp/specs/files/wizards/missing.yml' in ansible_failed_result.msg | default('')"
+
+    - name: Reject an invalid auth value
+      block:
+        - name: Run the role with auth root
+          ansible.builtin.include_role:
+            name: projectpotos.base.wizards
+          vars:
+            wizards_src_dir: /tmp/specs/files/wizards
+            wizards_list: [delta]
+        - name: Fail because the role accepted it
+          ansible.builtin.fail:
+            msg: role accepted auth root
+      rescue:
+        - name: Confirm the failure mentions auth
+          ansible.builtin.assert:
+            that: "'auth' in ansible_failed_result.msg | default('')"
+
+    - name: Run the playbook with an unknown wizard
+      ansible.builtin.command:
+        argv:
+          - ansible-playbook
+          - -i
+          - "{{ lookup('ansible.builtin.env', 'MOLECULE_EPHEMERAL_DIRECTORY') }}/inventory"
+          - -l
+          - "{{ inventory_hostname }}"
+          - -e
+          - wizard_name=nope
+          - projectpotos.base.wizard
+      delegate_to: localhost
+      become: false
+      register: nope_run
+      changed_when: false
+      failed_when: "'No wizard definition at /var/lib/potos/wizards/nope.yml' not in nope_run.stdout ~ nope_run.stderr"
+
+    - name: Delta must not have been installed
+      ansible.builtin.stat:
+        path: /var/lib/potos/wizards/delta.yml
+      register: delta_stat
+      failed_when: delta_stat.stat.exists

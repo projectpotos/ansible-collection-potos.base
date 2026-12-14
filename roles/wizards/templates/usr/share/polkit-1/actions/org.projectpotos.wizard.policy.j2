@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- {{ ansible_managed }} -->
+<policyconfig>
+  <vendor>Project Potos</vendor>
+  <vendor_url>https://github.com/projectpotos</vendor_url>
+{% for name, def in wizards_defs | dictsort %}
+  <action id="org.projectpotos.wizard.{{ name }}">
+    <description>{{ def.title | e }}</description>
+    <message>Authentication is required to run the {{ wizards_client_name }} wizard "{{ def.title | e }}"</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>{{ 'yes' if def.auth | default('admin') == 'user' else 'auth_admin_keep' }}</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">{{ wizards_launcher }}</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">{{ name }}</annotate>
+    <annotate key="org.freedesktop.policykit.exec.allow_gui">true</annotate>
+  </action>
+{% endfor %}
+</policyconfig>
