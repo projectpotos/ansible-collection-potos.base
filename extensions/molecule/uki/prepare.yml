@@ -10,6 +10,7 @@
     - name: Install test fixtures
       ansible.builtin.package:
         name:
+          - binutils
           - kernel-core
           - selinux-policy-targeted
           - util-linux

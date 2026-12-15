@@ -98,6 +98,18 @@
         that:
           - uki_images.files | length > 0
 
+    - name: List the initrd contents of the first UKI
+      ansible.builtin.command:
+        argv: [lsinitrd, "{{ uki_images.files[0].path }}"]
+      register: uki_initrd_listing
+      changed_when: false
+
+    - name: The initrd measures the OS separator
+      ansible.builtin.assert:
+        that:
+          - "'systemd/system/systemd-pcrosseparator.service' in uki_initrd_listing.stdout"
+          - "'sysinit.target.wants/systemd-pcrosseparator.service' in uki_initrd_listing.stdout"
+
     - name: Every UKI carries the host MOK signature
       ansible.builtin.command: # noqa: command-instead-of-module
         argv: [sbverify, --cert, /etc/secureboot/mok.crt, "{{ item.path }}"]

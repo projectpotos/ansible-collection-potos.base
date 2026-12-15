@@ -1,2 +1,5 @@
 # {{ ansible_managed }}
 add_dracutmodules+=" {{ uki_dracut_modules | join(' ') }} "
+{% if uki_pcr_os_separator | bool %}
+install_items+=" /usr/lib/systemd/system/systemd-pcrosseparator.service /usr/lib/systemd/system/sysinit.target.wants/systemd-pcrosseparator.service "
+{% endif %}

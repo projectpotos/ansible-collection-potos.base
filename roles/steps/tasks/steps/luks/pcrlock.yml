@@ -1,0 +1,73 @@
+---
+# Category: luks / Step: pcrlock
+# Create or repair the systemd-pcrlock policy that luks/tpm_unlock binds to
+# via tpm2_pcrlock. The boot-time refresh is owned by the uki role
+# (uki_pcrlock_*); keep pcrs and strict in line with it.
+#
+# inputs:
+#   components           list  default [secureboot-policy, secureboot-authority].
+#   pcrs                 list  default ["7"]. PCRs the policy covers.
+#   strict               bool  default true. Fail when a listed PCR cannot be
+#                              included.
+#   recovery_pin         str   optional. Set on creation, generated when unset.
+#                              Authorizes the repair of an existing policy.
+#   skip_if_unsupported  bool  default false. No-op without TPM2 / measured UKI.
+# outputs:
+#   policy        str  path of the policy file (empty when skipped)
+#   recovery_pin  str  the recovery PIN (secret; empty when skipped)
+
+- name: "{{ step.uses }} ({{ step.id }}): Apply input defaults"
+  ansible.builtin.set_fact:
+    step_input: "{{ step_defaults | combine(step_input) }}"
+  vars:
+    step_defaults:
+      components:
+        - secureboot-policy
+        - secureboot-authority
+      pcrs: ["7"]
+      strict: true
+      skip_if_unsupported: false
+  no_log: "{{ not steps_debug_no_log }}"
+
+- name: "{{ step.uses }} ({{ step.id }}): Check pcrlock support"
+  projectpotos.base.pcrlock:
+    action: is_supported
+  register: luks_pcrlock_supported
+
+- name: "{{ step.uses }} ({{ step.id }}): Fail when pcrlock is unsupported and skipping is disabled"
+  ansible.builtin.fail:
+    msg: "luks/pcrlock: systemd-pcrlock is not supported here ({{ luks_pcrlock_supported.msg }})."
+  when:
+    - not luks_pcrlock_supported.supported
+    - not (step_input.skip_if_unsupported | bool)
+
+- name: "{{ step.uses }} ({{ step.id }}): Create the policy"
+  when: luks_pcrlock_supported.supported
+  block:
+    - name: "{{ step.uses }} ({{ step.id }}): Resolve the recovery PIN"
+      ansible.builtin.set_fact:
+        luks_pcrlock_pin: >-
+          {{ step_input.recovery_pin
+             | default(lookup('ansible.builtin.password', '/dev/null', length=32, chars=['ascii_lowercase', 'digits']), true) }}
+      no_log: "{{ not steps_debug_no_log }}"
+
+    - name: "{{ step.uses }} ({{ step.id }}): Lock the components to the current boot"
+      projectpotos.base.pcrlock:
+        action: lock
+        components: "{{ step_input.components }}"
+
+    - name: "{{ step.uses }} ({{ step.id }}): Write the policy to the TPM"
+      projectpotos.base.pcrlock:
+        action: make_policy
+        pcrs: "{{ step_input.pcrs }}"
+        strict: "{{ step_input.strict | bool }}"
+        recovery_pin: "{{ luks_pcrlock_pin }}"
+      no_log: "{{ not steps_debug_no_log }}"
+
+- name: "{{ step.uses }} ({{ step.id }}): Register outputs"
+  ansible.builtin.include_tasks: steps/_register.yml
+  vars:
+    step_output:
+      policy: "{{ '/var/lib/systemd/pcrlock.json' if luks_pcrlock_supported.supported else '' }}"
+      recovery_pin: "{{ luks_pcrlock_pin | default('') }}"
+    step_output_secret: true

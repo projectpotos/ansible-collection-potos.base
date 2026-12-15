@@ -1,0 +1,7 @@
+# {{ ansible_managed }}
+[Unit]
+ConditionPathExists=/var/lib/systemd/pcrlock.json
+
+[Service]
+ExecStart=
+ExecStart=/usr/lib/systemd/systemd-pcrlock make-policy --location=770 {{ uki_pcrlock_pcrs | map('regex_replace', '^', '--pcr=') | join(' ') }} --strict={{ uki_pcrlock_strict | bool | ternary('yes', 'no') }}

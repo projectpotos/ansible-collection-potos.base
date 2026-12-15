@@ -33,6 +33,10 @@
     - name: Install the boot chain self-heal units
       ansible.builtin.import_tasks: selfheal.yml
 
+    - name: Keep the pcrlock policy fresh across boots
+      ansible.builtin.import_tasks: pcrlock.yml
+      when: uki_pcrlock | bool
+
     - name: Rebuild UKIs when the configuration changed
       ansible.builtin.meta: flush_handlers
 

@@ -75,6 +75,13 @@ options:
     description: Additionally require a PIN to unlock (C(--tpm2-with-pin)).
     type: bool
     default: false
+  tpm2_pcrlock:
+    description:
+      - Path to a pcrlock policy file from C(systemd-pcrlock make-policy)
+        (C(--tpm2-pcrlock)). An empty string disables the automatic use of
+        C(/var/lib/systemd/pcrlock.json); when unset, C(systemd-cryptenroll)
+        decides.
+    type: str
   pin:
     description: The new PIN when O(tpm2_with_pin=true).
     type: str
@@ -193,6 +200,7 @@ def build_cryptenroll_argv(
     public_key_pcrs: list[object] | None,
     with_pin: bool,
     wipe_slots: str | None,
+    pcrlock: str | None = None,
 ) -> list[str]:
     """Build the ``systemd-cryptenroll`` argv."""
     argv = [cryptenroll]
@@ -209,6 +217,8 @@ def build_cryptenroll_argv(
             argv.append(f"--tpm2-public-key-pcrs={pk_pcrs}")
     if with_pin:
         argv.append("--tpm2-with-pin=yes")
+    if pcrlock is not None:
+        argv.append(f"--tpm2-pcrlock={pcrlock}")
     argv.append(device)
     return argv
 
@@ -247,6 +257,7 @@ def main() -> None:
             "tpm2_public_key": {"type": "str"},
             "tpm2_public_key_pcrs": {"type": "list", "elements": "str", "default": ["11"]},
             "tpm2_with_pin": {"type": "bool", "default": False},
+            "tpm2_pcrlock": {"type": "str"},
             "pin": {"type": "str", "no_log": True},
             "wipe_slots": {"type": "str"},
         },
@@ -281,6 +292,7 @@ def main() -> None:
             public_key=module.params["tpm2_public_key"],
             public_key_pcrs=module.params["tpm2_public_key_pcrs"],
             with_pin=module.params["tpm2_with_pin"],
+            pcrlock=module.params["tpm2_pcrlock"],
             wipe_slots=module.params["wipe_slots"],
         )
         env = dict(os.environ)
