@@ -15,6 +15,14 @@
           - util-linux
         state: present
 
+    # The container image strips sysinit.target.wants.
+    - name: Restore the OS separator wants link
+      ansible.builtin.file:
+        src: ../systemd-pcrosseparator.service
+        dest: /usr/lib/systemd/system/sysinit.target.wants/systemd-pcrosseparator.service
+        state: link
+        force: true
+
     - name: Create the fake ESP layout
       ansible.builtin.file:
         path: "{{ item }}"

@@ -182,29 +182,42 @@
         - /boot/efi/EFI/BOOT/grubx64.efi
       changed_when: false
 
-    - name: Read the systemd version
+    - name: Read the mask links
+      ansible.builtin.stat:
+        path: "/etc/systemd/system/{{ item }}"
+      loop:
+        - systemd-pcrproduct.service
+        - systemd-pcrlogin@.service
+      register: uki_mask_links
+
+    - name: Each NvPCR measurement unit is masked
+      ansible.builtin.assert:
+        that:
+          - item.stat.islnk
+          - item.stat.lnk_target == '/dev/null'
+        fail_msg: "{{ item.item }} is not masked"
+      loop: "{{ uki_mask_links.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+
+    - name: Read the pcrlock policy refresh drop-in
+      ansible.builtin.slurp:
+        src: /etc/systemd/system/systemd-pcrlock-make-policy.service.d/potos.conf
+      register: uki_pcrlock_dropin
+
+    - name: The boot-time refresh is pinned to PCR 7 and only runs with a policy
+      ansible.builtin.assert:
+        that:
+          - "'ConditionPathExists=/var/lib/systemd/pcrlock.json' in (uki_pcrlock_dropin.content | b64decode)"
+          - "'make-policy --location=770 --pcr=7 --strict=yes' in (uki_pcrlock_dropin.content | b64decode)"
+
+    - name: Read the enablement of the pcrlock units
       ansible.builtin.command:
-        argv: [systemctl, --version]
-      register: uki_systemd_version_out
+        argv: [systemctl, is-enabled, "{{ item }}"]
+      loop:
+        - systemd-pcrlock-secureboot-policy.service
+        - systemd-pcrlock-secureboot-authority.service
+        - systemd-pcrlock-make-policy.service
+      register: uki_pcrlock_units
       changed_when: false
-
-    - name: NvPCR measurement units are masked on systemd 262 and newer
-      when: (uki_systemd_version_out.stdout | regex_search('systemd (\\d+)', '\\1') | first | int) >= 262
-      block:
-        - name: Read the mask links
-          ansible.builtin.stat:
-            path: "/etc/systemd/system/{{ item }}"
-          loop:
-            - systemd-pcrproduct.service
-            - systemd-pcrlogin@.service
-          register: uki_mask_links
-
-        - name: Each unit is masked
-          ansible.builtin.assert:
-            that:
-              - item.stat.islnk
-              - item.stat.lnk_target == '/dev/null'
-            fail_msg: "{{ item.item }} is not masked"
-          loop: "{{ uki_mask_links.results }}"
-          loop_control:
-            label: "{{ item.item }}"
+      failed_when: uki_pcrlock_units.stdout != 'enabled'
