@@ -23,6 +23,7 @@ jobs:
       molecule-scenarios: >-
         ["basics", "firstboot", "firstboot_luks", "firstboot_openbao",
          "firstboot_playbook", "periodic", "uki", "wizards"]
+      molecule-distros: '["fedora45"]'
       shellcheck-jinja: true
 
   all_green:

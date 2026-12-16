@@ -74,11 +74,11 @@ uki_splash: /usr/share/systemd/bootctl/splash-potos.bmp
 
 uki_pcr_banks: sha256
 uki_dracut_modules:
-  - systemd-pcrphase
+  - systemd-pcrextend
   - tpm2-tss
   - systemd-cryptsetup
 
-# NvPCR measurement units systemd 262 added. Fedora's dracut cannot initialise
+# NvPCR measurement units. Fedora's dracut cannot initialise
 # NvPCRs from the initrd yet, so they only fail; nothing in potos consumes them.
 uki_nvpcr_masked_units:
   - systemd-pcrproduct.service
