@@ -186,6 +186,21 @@ Parameters
             <tr>
                 <td colspan="1">
                     <div class="ansibleOptionAnchor" id="parameter-"></div>
+                    <b>tpm2_pcrlock</b>
+                    <a class="ansibleOptionLink" href="#parameter-" title="Permalink to this option"></a>
+                    <div style="font-size: small">
+                        <span style="color: purple">string</span>
+                    </div>
+                </td>
+                <td>
+                </td>
+                <td>
+                        <div>Path to a pcrlock policy file from <code>systemd-pcrlock make-policy</code> (<code>--tpm2-pcrlock</code>). An empty string disables the automatic use of <code>/var/lib/systemd/pcrlock.json</code>; when unset, <code>systemd-cryptenroll</code> decides.</div>
+                </td>
+            </tr>
+            <tr>
+                <td colspan="1">
+                    <div class="ansibleOptionAnchor" id="parameter-"></div>
                     <b>tpm2_pcrs</b>
                     <a class="ansibleOptionLink" href="#parameter-" title="Permalink to this option"></a>
                     <div style="font-size: small">

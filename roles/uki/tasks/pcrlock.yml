@@ -1,0 +1,23 @@
+---
+- name: Create the pcrlock policy refresh drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/system/systemd-pcrlock-make-policy.service.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Pin the boot-time pcrlock policy refresh
+  ansible.builtin.template:
+    src: etc/systemd/system/systemd-pcrlock-make-policy.service.d/potos.conf.j2
+    dest: /etc/systemd/system/systemd-pcrlock-make-policy.service.d/potos.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: uki_systemd_reload
+
+- name: Enable the boot-time pcrlock units
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    enabled: true
+  loop: "{{ uki_pcrlock_components | map('regex_replace', '^(.*)$', 'systemd-pcrlock-\\1.service') + ['systemd-pcrlock-make-policy.service'] }}"

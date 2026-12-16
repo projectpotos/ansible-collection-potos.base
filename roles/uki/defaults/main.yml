@@ -84,6 +84,17 @@ uki_nvpcr_masked_units:
   - systemd-pcrproduct.service
   - systemd-pcrlogin@.service
 
+# Pack systemd-pcrosseparator.service into the initrd.
+uki_pcr_os_separator: true
+
+# Refresh an existing systemd-pcrlock policy at every boot.
+uki_pcrlock: true
+uki_pcrlock_components:
+  - secureboot-policy
+  - secureboot-authority
+uki_pcrlock_pcrs: ["7"]
+uki_pcrlock_strict: true
+
 # Drop the unmeasured dracut rescue entry.
 uki_disable_rescue: true
 

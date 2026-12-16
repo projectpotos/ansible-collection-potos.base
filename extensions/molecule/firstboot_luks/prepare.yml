@@ -74,6 +74,15 @@
                   mode: "0400"
                   secret: true
                   content: "{% raw %}{{ steps.random_rotate.passphrase }}{% endraw %}"
+              - id: pcrlock_skip
+                uses: luks/pcrlock
+                input:
+                  skip_if_unsupported: true
+              - id: write_pcrlock_policy
+                uses: file/write
+                input:
+                  path: /var/lib/potos/pcrlock-policy
+                  content: "policy={% raw %}{{ steps.pcrlock_skip.policy }}{% endraw %}"
               - id: tpm_skip
                 uses: luks/tpm_unlock
                 input:

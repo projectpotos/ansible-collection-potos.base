@@ -148,3 +148,41 @@ def test_cryptenroll_argv_device_is_last() -> None:
         wipe_slots=None,
     )
     assert argv[-1] == "/dev/mapper/luks-x"
+
+
+def test_cryptenroll_argv_pcrlock_policy() -> None:
+    argv = mod.build_cryptenroll_argv(
+        "systemd-cryptenroll",
+        "/dev/sda3",
+        tpm2_device="auto",
+        tpm2_pcrs=[],
+        public_key="/etc/secureboot/pcr-initrd.pub.pem",
+        public_key_pcrs=[11],
+        with_pin=False,
+        wipe_slots="tpm2",
+        pcrlock="/var/lib/systemd/pcrlock.json",
+    )
+    assert argv == [
+        "systemd-cryptenroll",
+        "--wipe-slot=tpm2",
+        "--tpm2-device=auto",
+        "--tpm2-public-key=/etc/secureboot/pcr-initrd.pub.pem",
+        "--tpm2-public-key-pcrs=11",
+        "--tpm2-pcrlock=/var/lib/systemd/pcrlock.json",
+        "/dev/sda3",
+    ]
+
+
+def test_cryptenroll_argv_pcrlock_empty_disables_autodetect() -> None:
+    argv = mod.build_cryptenroll_argv(
+        "systemd-cryptenroll",
+        "/dev/sda3",
+        tpm2_device="auto",
+        tpm2_pcrs=[7],
+        public_key=None,
+        public_key_pcrs=[],
+        with_pin=False,
+        wipe_slots=None,
+        pcrlock="",
+    )
+    assert "--tpm2-pcrlock=" in argv

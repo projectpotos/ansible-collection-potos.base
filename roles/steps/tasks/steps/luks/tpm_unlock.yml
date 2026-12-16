@@ -12,6 +12,8 @@
 #   tpm2_pcrs             list  default []. Extra literal PCRs.
 #   tpm2_public_key       str   optional. PEM for the signed PCR-11 policy.
 #   tpm2_public_key_pcrs  list  default [11].
+#   tpm2_pcrlock          str   optional. pcrlock policy file from luks/pcrlock,
+#                               e.g. "{{ steps.<pcrlock-id>.policy }}".
 #   tpm2_with_pin         bool  default false. Also require a PIN.
 #   pin                   str   the new PIN when tpm2_with_pin=true.
 #   wipe_slots            str   optional. Slots to wipe first (--wipe-slot).
@@ -62,6 +64,7 @@
         tpm2_pcrs: "{{ step_input.tpm2_pcrs }}"
         tpm2_public_key: "{{ step_input.tpm2_public_key | default(omit) }}"
         tpm2_public_key_pcrs: "{{ step_input.tpm2_public_key_pcrs }}"
+        tpm2_pcrlock: "{{ step_input.tpm2_pcrlock | default(omit) }}"
         tpm2_with_pin: "{{ step_input.tpm2_with_pin }}"
         pin: "{{ step_input.pin | default(omit) }}"
         wipe_slots: "{{ step_input.wipe_slots | default(omit) }}"

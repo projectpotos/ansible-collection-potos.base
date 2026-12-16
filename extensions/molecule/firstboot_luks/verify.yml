@@ -65,3 +65,12 @@
           LUKS key rotation did not chain as expected
           (initial rc={{ luks_initial_test.rc }}, second rc={{ luks_second_test.rc }},
           generated rc={{ luks_random_test.rc }}).
+
+    - name: Read the pcrlock step output
+      ansible.builtin.slurp:
+        src: /var/lib/potos/pcrlock-policy
+      register: pcrlock_policy_out
+
+    - name: luks/pcrlock skipped cleanly without a TPM and still registered outputs
+      ansible.builtin.assert:
+        that: (pcrlock_policy_out.content | b64decode) == 'policy='

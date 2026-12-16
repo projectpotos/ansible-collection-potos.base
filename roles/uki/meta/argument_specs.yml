@@ -121,6 +121,31 @@ argument_specs:
         elements: str
         description: NvPCR measurement units to mask.
         default: [systemd-pcrproduct.service, systemd-pcrlogin@.service]
+      uki_pcr_os_separator:
+        type: bool
+        default: true
+        description:
+          - Pack C(systemd-pcrosseparator.service) into the initrd so the OS separator is measured before the disk is unlocked.
+      uki_pcrlock:
+        type: bool
+        default: true
+        description:
+          - Enable the boot-time units that re-lock the Secure Boot state and refresh the systemd-pcrlock policy.
+          - The refresh only runs once a policy exists, which usually the C(luks/pcrlock) step creates.
+      uki_pcrlock_components:
+        type: list
+        elements: str
+        default: [secureboot-policy, secureboot-authority]
+        description: Components re-locked at every boot, each a C(systemd-pcrlock-<component>.service) unit.
+      uki_pcrlock_pcrs:
+        type: list
+        elements: str
+        default: ["7"]
+        description: PCRs the refreshed policy covers. Keep in line with the C(luks/pcrlock) step.
+      uki_pcrlock_strict:
+        type: bool
+        default: true
+        description: Fail the refresh when one of C(uki_pcrlock_pcrs) cannot be included.
       uki_disable_rescue:
         type: bool
         default: true
