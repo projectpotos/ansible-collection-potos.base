@@ -11,7 +11,7 @@ jobs:
     permissions:
       contents: read
       id-token: write # declared by the called job for OpenBao; all writes use the app token
-    uses: projectpotos/actions/.github/workflows/release-draft-ansible-collection.yaml@60001bf86fe665f84dfaedd1f6bc03073a11bea5 # v0.8.0
+    uses: projectpotos/actions/.github/workflows/release-draft-ansible-collection.yaml@3c748ef546446a6a7d84dbaa98316c70f4fc114b # v0.8.1
     with:
       openbao-url: https://bao.adfinis.com
       openbao-role: projectpotos-readonly-ansible-collection-potos-base
